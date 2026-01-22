@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UMKM Analytics Pro</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <style>
+    :root {
+      /* Palette Warna Modern (Deep Space Theme) */
+      --bg-dark: #0f172a;
+      --glass-bg: rgba(30, 41, 59, 0.7);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      
+      --primary: #6366f1; /* Indigo */
+      --primary-glow: rgba(99, 102, 241, 0.5);
+      --secondary: #ec4899; /* Pink */
+      --success: #10b981;
+      
+      --radius-xl: 24px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; outline: none; }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+        radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+        radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+      background-attachment: fixed;
+      background-size: cover;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* --- UTILITIES --- */
+    .hidden { display: none !important; }
+    .fade-in { animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- VIEW 1: LANDING / UPLOAD PAGE --- */
+    .upload-view {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .brand-large {
+      font-size: 3rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -1px;
+    }
+
+    .upload-subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      margin-bottom: 3rem;
+      max-width: 600px;
+      line-height: 1.6;
+    }
+
+    .upload-box {
+      width: 100%;
+      max-width: 500px;
+      height: 280px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 2px dashed var(--glass-border);
+      border-radius: var(--radius-xl);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      backdrop-filter: blur(10px);
+    }
+
+    .upload-box:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--primary);
+      box-shadow: 0 0 30px var(--primary-glow);
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      font-size: 4rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      transition: color 0.3s;
+    }
+
+    .upload-box:hover .upload-icon { color: var(--primary); }
+
+    .upload-text { font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .upload-hint { font-size: 0.9rem; color: var(--text-muted); }
+
+    input[type="file"] {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* --- VIEW 2: DASHBOARD --- */
+    .dashboard-view {
+      padding: 24px;
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 24px;
+      min-height: 100vh;
+    }
+
+    /* Header Dashboard */
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      padding: 16px 24px;
+      border-radius: var(--radius-lg);
+    }
+
+    .logo-area { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { 
+      font-size: 24px; 
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .logo-text { font-weight: 700; font-size: 1.2rem; }
+
+    .btn-reset {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-reset:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+    /* Sidebar Controls */
+    aside {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      height: fit-content;
+      position: sticky;
+      top: 24px;
+      backdrop-filter: blur(16px);
+    }
+
+    aside h3 { margin: 0 0 20px; font-size: 1rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    .control-group { margin-bottom: 20px; }
+    .control-group label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; }
+    
+    select, input[type="number"] {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--glass-border);
+      color: #fff;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      transition: 0.2s;
+    }
+    
+    select:focus, input[type="number"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      border: none;
+      border-radius: var(--radius-md);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 20px -10px var(--primary);
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 15px 25px -10px var(--primary); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Main Content */
+    main { display: flex; flex-direction: column; gap: 24px; }
+
+    .card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      backdrop-filter: blur(16px);
+    }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .card-title { font-size: 1.1rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .card-badge { font-size: 0.75rem; padding: 4px 10px; background: rgba(255,255,255,0.1); border-radius: 20px; }
+
+    .chart-container { position: relative; height: 400px; width: 100%; }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--glass-border);
+    }
+
+    .metric-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-val { font-size: 1.4rem; font-weight: 700; margin: 8px 0 4px; }
+    .metric-sub { font-size: 0.8rem; opacity: 0.6; }
+
+    /* Table */
+    .table-responsive { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th { text-align: left; padding: 12px 16px; color: var(--text-muted); border-bottom: 1px solid var(--glass-border); font-weight: 500; }
+    td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+    tr:last-child td { border-bottom: none; }
+    
+    /* Responsive */
+    @media (max-width: 900px) {
+      .dashboard-view { grid-template-columns: 1fr; }
+      aside { position: static; }
+      .brand-large { font-size: 2rem; }
+      .upload-box { height: 200px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="uploadView" class="upload-view">
+    <div class="brand-large">Sales Forecaster AI</div>
+    <p class="upload-subtitle">
+      Platform analitik cerdas untuk UMKM. Unggah data penjualan historis Anda (CSV), 
+      dan biarkan kami menghitung prediksi masa depan menggunakan metode MA & SES.
+    </p>
+
+    <div class="upload-box">
+      <input type="file" id="fileInput" accept=".csv" />
+      <i class="ph ph-cloud-arrow-up upload-icon"></i>
+      <div class="upload-text">Klik atau Seret File CSV ke Sini</div>
+      <div class="upload-hint">Format: Tanggal, Produk, Quantity</div>
+    </div>
+    
+    <div id="errorMsg" style="color: var(--secondary); margin-top: 16px; font-size: 0.9rem;"></div>
+  </div>
+
+  <div id="dashboardView" class="dashboard-view hidden">
+    <header>
+      <div class="logo-area">
+        <i class="ph-fill ph-chart-polar logo-icon"></i>
+        <span class="logo-text">Dashboard Analisa</span>
+      </div>
+      <button class="btn-reset" onclick="location.reload()">
+        <i class="ph ph-arrow-counter-clockwise"></i> Reset Data
+      </button>
+    </header>
+
+    <aside>
+      <h3>Konfigurasi Model</h3>
+      
+      <div class="control-group">
+        <label>Pilih Produk</label>
+        <select id="productSelect"></select>
+      </div>
+
+      <div class="control-group">
+        <label>Periode Moving Average (MA)</label>
+        <input type="number" id="maPeriod" value="3" min="2" />
+      </div>
+
+      <div class="control-group">
+        <label>Alpha SES (0.1 - 0.99)</label>
+        <input type="number" id="sesAlpha" value="0.5" step="0.05" min="0.01" max="0.99" />
+      </div>
+
+      <div class="control-group">
+        <label>Prediksi Hari ke Depan</label>
+        <input type="number" id="forecastHorizon" value="7" min="1" max="90" />
+      </div>
+
+      <button id="runButton" class="btn-primary">
+        <i class="ph-bold ph-lightning"></i> Jalankan Analisa
+      </button>
+      
+      <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 16px; line-height: 1.5;">
+        <strong>Info:</strong> Sesuaikan parameter di atas untuk mencari nilai Error (MAPE) terkecil agar prediksi lebih akurat.
+      </p>
+    </aside>
+
+    <main>
+      <section class="card fade-in">
+        <div class="card-header">
+          <h2 class="card-title"><i class="ph ph-trend-up"></i> Grafik Peramalan</h2>
+          <span class="card-badge">Visualisasi Data</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="forecastChart"></canvas>
+        </div>
+      </section>
+
+      <section class="card fade-in" style="animation-delay: 0.1s;">
+        <div class="card-header">
+          <h2 class="card-title"><i class="ph ph-calculator"></i> Evaluasi Error</h2>
+          <span class="card-badge">Akurasi Model</span>
+        </div>
+        
+        <div style="margin-bottom: 10px; font-size: 0.9rem; font-weight: 600; color: var(--primary);">Metode Moving Average (MA)</div>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">MAE</div>
+            <div class="metric-val" id="maMae">-</div>
+            <div class="metric-sub">Mean Abs Error</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">MSE</div>
+            <div class="metric-val" id="maMse">-</div>
+            <div class="metric-sub">Mean Sq Error</div>
+          </div>
+          <div class="metric-box" style="border-color: rgba(99, 102, 241, 0.3);">
+            <div class="metric-label" style="color: var(--primary);">MAPE (Akurasi)</div>
+            <div class="metric-val" id="maMape" style="color: var(--primary);">-</div>
+            <div class="metric-sub">% Kesalahan</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 24px; margin-bottom: 10px; font-size: 0.9rem; font-weight: 600; color: var(--secondary);">Metode Single Exp. Smoothing (SES)</div>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">MAE</div>
+            <div class="metric-val" id="sesMae">-</div>
+            <div class="metric-sub">Mean Abs Error</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">MSE</div>
+            <div class="metric-val" id="sesMse">-</div>
+            <div class="metric-sub">Mean Sq Error</div>
+          </div>
+          <div class="metric-box" style="border-color: rgba(236, 72, 153, 0.3);">
+            <div class="metric-label" style="color: var(--secondary);">MAPE (Akurasi)</div>
+            <div class="metric-val" id="sesMape" style="color: var(--secondary);">-</div>
+            <div class="metric-sub">% Kesalahan</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card fade-in" style="animation-delay: 0.2s;">
+        <div class="card-header">
+          <h2 class="card-title"><i class="ph ph-calendar-check"></i> Hasil Prediksi Masa Depan</h2>
+          <span class="card-badge">Output</span>
+        </div>
+        <div class="table-responsive">
+          <table id="forecastTable">
+            <thead>
+              <tr>
+                <th width="40%">Tanggal</th>
+                <th width="30%" style="color: var(--primary);">Prediksi MA</th>
+                <th width="30%" style="color: var(--secondary);">Prediksi SES</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="3" style="text-align:center; padding: 20px; color: var(--text-muted);">Silakan jalankan analisa terlebih dahulu.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // --- STATE & VARIABLES ---
+    let rawData = [];
+    let groupedData = {};
+    let currentChart = null;
+
+    // --- DOM ELEMENTS ---
+    const uploadView = document.getElementById('uploadView');
+    const dashboardView = document.getElementById('dashboardView');
+    const fileInput = document.getElementById('fileInput');
+    const errorMsg = document.getElementById('errorMsg');
+    
+    // Controls
+    const productSelect = document.getElementById('productSelect');
+    const maPeriodInput = document.getElementById('maPeriod');
+    const sesAlphaInput = document.getElementById('sesAlpha');
+    const forecastHorizonInput = document.getElementById('forecastHorizon');
+    const runButton = document.getElementById('runButton');
+
+    // --- 1. HANDLING FILE UPLOAD (TRANSISI KE DASHBOARD) ---
+    fileInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      errorMsg.textContent = "Sedang membaca file...";
+
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          try {
+            rawData = cleanAndNormalizeData(results.data);
+            
+            if (rawData.length === 0) {
+              throw new Error("Data kosong atau format salah. Pastikan kolom: Tanggal, Produk, Quantity.");
+            }
+
+            groupedData = groupByProduct(rawData);
+            
+            // Populate Select Option
+            productSelect.innerHTML = '';
+            Object.keys(groupedData).forEach(p => {
+              const opt = document.createElement('option');
+              opt.value = p;
+              opt.textContent = p;
+              productSelect.appendChild(opt);
+            });
+
+            // TRANSISI: Sembunyikan Upload, Tampilkan Dashboard
+            uploadView.classList.add('hidden');
+            dashboardView.classList.remove('hidden');
+            
+            // Otomatis jalankan analisa pertama kali
+            runAnalysis();
+
+          } catch (err) {
+            console.error(err);
+            errorMsg.textContent = "Error: " + err.message;
+          }
+        },
+        error: function(err) {
+          errorMsg.textContent = "Gagal parse CSV: " + err.message;
+        }
+      });
+    });
+
+    // --- 2. LOGIC TOMBOL RUN ---
+    runButton.addEventListener('click', runAnalysis);
+
+    function runAnalysis() {
+      const product = productSelect.value;
+      const maPeriod = parseInt(maPeriodInput.value, 10);
+      const sesAlpha = parseFloat(sesAlphaInput.value);
+      const horizon = parseInt(forecastHorizonInput.value, 10);
+
+      // Validasi sederhana
+      if (!groupedData[product]) return;
+      const series = groupedData[product];
+      
+      if(series.length < maPeriod) {
+        alert("Data terlalu sedikit untuk periode MA tersebut.");
+        return;
+      }
+
+      // Siapkan Data
+      const actual = series.map(s => s.quantity);
+      const labels = series.map(s => s.dateStr);
+
+      // Hitung Metode
+      const maSeries = computeMA(actual, maPeriod);
+      const sesSeries = computeSES(actual, sesAlpha);
+
+      // Hitung Error
+      const maMetrics = computeMetrics(actual, maSeries);
+      const sesMetrics = computeMetrics(actual, sesSeries);
+      updateMetricUI(maMetrics, sesMetrics);
+
+      // Update Chart
+      updateChart(labels, actual, maSeries, sesSeries, product);
+
+      // Prediksi Masa Depan
+      const lastDate = series[series.length-1].date;
+      const futureDates = generateFutureDates(lastDate, horizon);
+      const futureMA = forecastFutureMA(actual, maPeriod, horizon);
+      const futureSES = forecastFutureSES(actual, sesAlpha, horizon);
+      
+      updateTableUI(futureDates, futureMA, futureSES);
+    }
+
+    // --- 3. DATA PROCESSING HELPERS ---
+    function cleanAndNormalizeData(data) {
+      const normalized = [];
+      data.forEach(row => {
+        // Cari key case-insensitive
+        const obj = {};
+        Object.keys(row).forEach(k => obj[k.trim().toLowerCase()] = row[k]);
+
+        const dateRaw = (obj['tanggal'] || obj['date'] || '').toString().trim();
+        const prod = (obj['produk'] || obj['product'] || '').toString().trim();
+        const qtyStr = (obj['quantity'] || obj['qty'] || '').toString().trim();
+
+        if(!dateRaw || !prod || !qtyStr) return;
+        
+        const d = parseFlexibleDate(dateRaw);
+        const q = parseFloat(qtyStr.replace(',', '.'));
+        
+        if(d && !isNaN(q)) {
+          normalized.push({ date: d, dateStr: dateRaw, product: prod, quantity: q });
+        }
+      });
+      return normalized;
+    }
+
+    function parseFlexibleDate(str) {
+        // Coba deteksi format Indonesia: "28 Juli 25"
+        const indoMatch = str.match(/^(\d{1,2})\s+([A-Za-z\.]+)\s+(\d{2,4})$/);
+        if (indoMatch) {
+            const months = { januari:1, jan:1, februari:2, feb:2, maret:3, mar:3, april:4, apr:4, mei:5, juni:6, jun:6, juli:7, jul:7, agustus:8, agu:8, agst:8, september:9, sep:9, oktober:10, okt:10, november:11, nov:11, desember:12, des:12 };
+            const mStr = indoMatch[2].toLowerCase().replace('.','');
+            const m = months[mStr];
+            if(m) {
+                let y = parseInt(indoMatch[3]);
+                if(y < 100) y += 2000;
+                return new Date(y, m-1, parseInt(indoMatch[1]));
+            }
+        }
+        // Fallback ke standar JS
+        const d = new Date(str);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    function groupByProduct(data) {
+      const g = {};
+      data.forEach(r => {
+        if(!g[r.product]) g[r.product] = [];
+        g[r.product].push(r);
+      });
+      // Sort by date
+      Object.keys(g).forEach(k => g[k].sort((a,b) => a.date - b.date));
+      return g;
+    }
+
+    // --- 4. CALCULATION ENGINES (Diperbaiki) ---
+    function computeMA(data, n) {
+      const res = new Array(data.length).fill(null);
+      for(let i = n; i < data.length; i++) {  // Mulai dari i=n untuk prediksi one-step ahead
+        let sum = 0;
+        for(let j = 1; j <= n; j++) {  // Ambil data[i-1] sampai data[i-n]
+          sum += data[i - j];
+        }
+        res[i] = sum / n;
+      }
+      return res;
+    }
+
+    function computeSES(data, alpha) {
+      const res = new Array(data.length).fill(null);
+      if(data.length === 0) return res;
+      res[0] = data[0]; // Inisialisasi sederhana
+      for(let i=1; i<data.length; i++) {
+        res[i] = alpha * data[i-1] + (1-alpha) * res[i-1];
+      }
+      return res;
+    }
+
+    function computeMetrics(actual, forecast) {
+      let sumAbs=0, sumSq=0, sumPct=0, count=0;
+      for(let i=1; i<actual.length; i++) {  // Skip i=0 untuk menghindari error=0 pada inisialisasi
+        if(forecast[i] !== null) {
+          const err = actual[i] - forecast[i];
+          sumAbs += Math.abs(err);
+          sumSq += (err*err);
+          if(actual[i] !== 0) sumPct += Math.abs(err/actual[i]);
+          count++;
+        }
+      }
+      return count === 0 ? {mae:0, mse:0, mape:0} : {
+        mae: sumAbs/count,
+        mse: sumSq/count,
+        mape: (sumPct/count)*100
+      };
+    }
+
+    // --- 5. FORECASTING FUTURE ---
+    function forecastFutureMA(actual, period, horizon) {
+      const res = [];
+      if(actual.length < period) return res;
+      // Ambil rata-rata N terakhir sebagai prediksi konstan
+      let sum = 0;
+      for(let i=0; i<period; i++) sum += actual[actual.length - 1 - i];
+      const val = sum/period;
+      for(let i=0; i<horizon; i++) res.push(val);
+      return res;
+    }
+
+    function forecastFutureSES(actual, alpha, horizon) {
+      // Hitung ulang nilai smoothed terakhir
+      let s = actual[0];
+      for(let i=1; i<actual.length; i++) {
+        s = alpha * actual[i-1] + (1-alpha)*s;
+      }
+      // Update untuk prediksi future pertama
+      s = alpha * actual[actual.length-1] + (1-alpha) * s;
+      // Prediksi SES konstan untuk horizon
+      const res = [];
+      for(let i=0; i<horizon; i++) res.push(s);
+      return res;
+    }
+
+    function generateFutureDates(startDate, horizon) {
+      const res = [];
+      for(let i=1; i<=horizon; i++) {
+        const d = new Date(startDate);
+        d.setDate(d.getDate() + i);
+        res.push(d.toISOString().split('T')[0]);
+      }
+      return res;
+    }
+
+    // --- 6. VISUALIZATION UPDATES ---
+    function updateMetricUI(ma, ses) {
+      const fmt = n => n ? n.toFixed(2) : '-';  // Rounding lebih rapi
+      document.getElementById('maMae').innerText = fmt(ma.mae);
+      document.getElementById('maMse').innerText = fmt(ma.mse);
+      document.getElementById('maMape').innerText = ma.mape ? ma.mape.toFixed(2) + '%' : '-';
+
+      document.getElementById('sesMae').innerText = fmt(ses.mae);
+      document.getElementById('sesMse').innerText = fmt(ses.mse);
+      document.getElementById('sesMape').innerText = ses.mape ? ses.mape.toFixed(2) + '%' : '-';
+    }
+
+    function updateTableUI(dates, fMa, fSes) {
+      const tbody = document.querySelector('#forecastTable tbody');
+      tbody.innerHTML = '';
+      dates.forEach((d, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${d}</td>
+          <td style="color:var(--primary); font-weight:600;">${fMa[i].toFixed(2)}</td>
+          <td style="color:var(--secondary); font-weight:600;">${fSes[i].toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateChart(labels, actual, maData, sesData, product) {
+      const ctx = document.getElementById('forecastChart').getContext('2d');
+      
+      // Gradient untuk dataset
+      const gradientAct = ctx.createLinearGradient(0, 0, 0, 400);
+      gradientAct.addColorStop(0, 'rgba(255, 255, 255, 0.2)');
+      gradientAct.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+      const gradientMA = ctx.createLinearGradient(0, 0, 0, 400);
+      gradientMA.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+      gradientMA.addColorStop(1, 'rgba(99, 102, 241, 0)');
+
+      if(currentChart) currentChart.destroy();
+
+      // Konfigurasi Chart.js agar 'Beautiful'
+      currentChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Aktual',
+              data: actual,
+              borderColor: '#f8fafc',
+              backgroundColor: gradientAct,
+              borderWidth: 2,
+              pointBackgroundColor: '#f8fafc',
+              pointRadius: 3,
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Moving Avg',
+              data: maData,
+              borderColor: '#6366f1', // Primary
+              backgroundColor: gradientMA,
+              borderWidth: 2,
+              borderDash: [5, 5],
+              pointRadius: 0,
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Exp. Smoothing',
+              data: sesData,
+              borderColor: '#ec4899', // Secondary
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.3,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#94a3b8', font: {family: 'Plus Jakarta Sans'} } },
+            tooltip: {
+              mode: 'index', intersect: false,
+              backgroundColor: 'rgba(15, 23, 42, 0.9)',
+              titleColor: '#fff',
+              bodyColor: '#cbd5e1',
+              borderColor: 'rgba(255,255,255,0.1)',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#64748b' }
+            },
+            y: {
+              grid: { color: 'rgba(255,255,255,0.05)' },
+              ticks: { color: '#64748b' },
+              beginAtZero: true
+            }
+          },
+          interaction: {
+            mode: 'nearest',
+            axis: 'x',
+            intersect: false
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
